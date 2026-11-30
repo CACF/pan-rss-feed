@@ -20,6 +20,7 @@ TABLES = {
     "entertainment": f"{TABLE_PREFIX}",
     "merapeshawar": f"{TABLE_PREFIX}",
     "karachi": f"{TABLE_PREFIX}",
+    "merakp": f"{TABLE_PREFIX}",
 }
 
 # Individual table constants for scrapers importing them directly
@@ -32,6 +33,7 @@ WAFAQ_TABLE = TABLES["wafaq"]
 ENTERTAINMENT_TABLE = TABLES["entertainment"]
 MERAPESHAWAR_TABLE = TABLES["merapeshawar"]
 KARACHI_TABLE = TABLES["karachi"]
+MERAKP_TABLE = TABLES["merakp"]
 
 
 # ==============================================================================
@@ -69,6 +71,21 @@ SUPABASE_MERAPESHAWAR_KEY = os.getenv("SUPABASE_MERAPESHAWAR_KEY", "")
 # Karachi Database
 SUPABASE_KARACHI_URL = os.getenv("SUPABASE_KARACHI_URL", "")
 SUPABASE_KARACHI_KEY = os.getenv("SUPABASE_KARACHI_KEY", "")
+
+# MeraKP Database
+SUPABASE_MERAKP_URL = (
+    os.getenv("SUPABASE_MERAKP_URL")
+    or os.getenv("SUPABASE_MERAPKP_URL")
+    or os.getenv("MERAKP_URL")
+    or os.getenv("MERAKP")
+    or ""
+)
+SUPABASE_MERAKP_KEY = (
+    os.getenv("SUPABASE_MERAKP_KEY")
+    or os.getenv("SUPABASE_MERAPKP_KEY")
+    or os.getenv("MERAKP_KEY")
+    or ""
+)
 
 # ==============================================================================
 # 3. APPLICATION & SERVER CONFIGURATION

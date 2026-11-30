@@ -14,6 +14,7 @@ from scrapers.meramuree.pipeline import MeraMurreePipeline
 from scrapers.houstonpulse.pipeline import HoustonPulsePipeline
 from scrapers.merapeshawar.pipeline import MeraPeshawarPipeline
 from scrapers.karachi.pipeline import KarachiPipeline
+from scrapers.merakp.pipeline import MeraKpPipeline
 
 PIPELINES = [
     BusinessPipeline,
@@ -25,4 +26,5 @@ PIPELINES = [
     EntertainmentPipeline,
     MeraPeshawarPipeline,
     KarachiPipeline,
+    MeraKpPipeline,
 ]

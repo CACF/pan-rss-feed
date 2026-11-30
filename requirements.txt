@@ -12,3 +12,7 @@ webdriver-manager==4.0.2
 lxml==5.2.1
 fake-useragent
 supabase
+googlenewsdecoder==0.2.2
+deep-translator==1.11.4
+dateparser==1.5.1
+curl-cffi==0.17.0

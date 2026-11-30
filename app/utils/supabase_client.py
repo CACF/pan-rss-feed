@@ -59,6 +59,10 @@ karachi_supabase = create_supabase_client(
     config.SUPABASE_KARACHI_URL, config.SUPABASE_KARACHI_KEY
 )
 
+merakp_supabase = create_supabase_client(
+    config.SUPABASE_MERAKP_URL, config.SUPABASE_MERAKP_KEY
+)
+
 # Explicit System mapping for clients and tables
 SYSTEM_CLIENTS = {
     "business": {"client": business_supabase, "table": config.BUSINESS_TABLE},
@@ -78,6 +82,8 @@ SYSTEM_CLIENTS = {
         "table": config.MERAPESHAWAR_TABLE,
     },
     "karachi": {"client": karachi_supabase, "table": config.KARACHI_TABLE},
+    "merakp": {"client": merakp_supabase, "table": config.MERAKP_TABLE},
+    "merapkp": {"client": merakp_supabase, "table": config.MERAKP_TABLE},
 }
 SYSTEM_CLIENT_MAP = SYSTEM_CLIENTS  # Alias for backward compatibility if needed
 
