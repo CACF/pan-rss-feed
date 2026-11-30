@@ -19,6 +19,9 @@ from app.utils.supabase_client import (
     houstonpulse_supabase,
     meramurree_supabase,
     wafaq_supabase,
+    merapeshawar_supabase,
+    karachi_supabase,
+    merakp_supabase,
 )
 
 # Setup clean console logging
@@ -37,6 +40,9 @@ TARGET_DATABASES = [
     ("HoustonPulse", houstonpulse_supabase),
     ("MeraMurree", meramurree_supabase),
     ("Wafaq", wafaq_supabase),
+    ("MeraPeshawar", merapeshawar_supabase),
+    ("Karachi", karachi_supabase),
+    ("MeraKP", merakp_supabase),
 ]
 
 # Target table names to clean safely

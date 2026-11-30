@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 import cloudscraper
 from urllib.parse import urlparse
 from app.utilities import get_random_headers
-from googlenewsdecoder import new_decoderv1
+from googlenewsdecoder import gnewsdecoder as new_decoderv1
 
 logger = logging.getLogger(__name__)
 
@@ -293,9 +293,9 @@ def resolve_google_news_link(google_url):
     try:
         time.sleep(10)
         result = new_decoderv1(google_url, interval=0)
-        if result.get("status"):
+        if result and (result.get("status") or result.get("success")):
             return result.get("decoded_url")
-        logger.debug(f"Google News decode failed: {result.get('message')}")
+        logger.debug(f"Google News decode failed: {result.get('message') if result else 'Empty result'}")
         return None
     except Exception as e:
         logger.debug(f"Google News decode error for {google_url}: {e}")
