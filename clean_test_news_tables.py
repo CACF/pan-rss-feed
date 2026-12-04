@@ -11,6 +11,8 @@ Safety guarantees:
 - Clearly logs success and error statuses for each database.
 """
 
+import utils.transport
+import utils.session
 import logging
 from app.utils.supabase_client import (
     business_supabase,
