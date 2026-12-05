@@ -27,4 +27,43 @@ SKIP_DOMAINS = {
     "www.tennews.in",
     "www.greaterkashmir.com",
     "greaterkashmir.com",
+    "www.lakemchenryscanner.com",
+    "www.foxreno.com",
+    "s3.socialnews.xyz",
+    "cdn.magzter.com",
+    "bloximages.newyork1.vip.townnews.com",
+    "d3pc1xvrcw35tl.cloudfront.net",
+    "media.11alive.com",
+    "www.thenorthwestern.com",
+    "menafn.com",
+    "kenoshacountyeye.com",
+    "www.aljadeed.tv",
+    "ewscripps.brightspotcdn.com",
+    "news4sanantonio.com",
+    "cdn.botasot.info",
+    "cmg-cmg-tv-10090-prod.cdn.arcpublishing.com",
+    "s3.socialnews.xyz",
+    "tvoneusa.com",
+    "www.democrata.es",
+    "media.11alive.com",
+    "media.wgrz.com",
+    "media.tegna-media.com",
+    "kenoshacountyeye.com",
+    "gray-kvly-prod.gtv-cdn.com",
+    "media.khou.com",
+    "media.tegna-media.com",
+    "bloximages.newyork1.vip.townnews.com",
+    "gray-kvly-prod.gtv-cdn.com",
+    "kenoshacountyeye.com",
+    "www.audacy.com",
+    "images2.minutemediacdn.com",
+    "e8wm23is9ki.exactdn.com",
+    
+
+
+
+
+
+
+
 }
