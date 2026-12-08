@@ -70,7 +70,9 @@ class KarachiObserverRSSPipeline:
         try:
             parser = etree.XMLParser(recover=True, encoding="utf-8")
             tree = etree.fromstring(payload, parser=parser)
-            recovered_xml = etree.tostring(tree, encoding="utf-8")
+            recovered_xml = etree.tostring(tree, encoding="utf-8").decode(
+                "utf-8", errors="ignore"
+            )
             return BeautifulSoup(recovered_xml, "lxml-xml")
         except Exception as e:
             logger.warning(f"Recovery parse failed, falling back to raw parse: {e}")
@@ -83,6 +85,10 @@ class KarachiObserverRSSPipeline:
         (often under 150 chars, just a teaser sentence), so fetch the
         actual article page and scrape the full body paragraphs.
         """
+        if not link:
+            return None
+
+        link = link.encode("utf-8", errors="ignore").decode("utf-8").strip()
         if not link:
             return None
 

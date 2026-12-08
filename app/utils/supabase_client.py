@@ -92,28 +92,61 @@ class SupabaseClient:
     """Utility class responsible for inserting, upserting, and deleting articles in Supabase."""
 
     @staticmethod
+    def _build_unique_key(title: str, source: str) -> str:
+        return f"{(title or '').strip()}_{(source or '').strip()}"
+
+    @staticmethod
+    def get_existing_keys(
+        system_name: str, table_name: str = None, client=None
+    ) -> set:
+        """Fetch existing Title_Source keys for a system table to allow pre-scrape dedupe."""
+        target_client = client
+        target_table = table_name
+        if not target_client or not target_table:
+            sys_info = SYSTEM_CLIENTS.get((system_name or "").lower())
+            if sys_info:
+                target_client = target_client or sys_info["client"]
+                target_table = target_table or sys_info["table"]
+
+        if not target_client or not target_table:
+            return set()
+
+        try:
+            existing_response = (
+                target_client.table(target_table).select("title, source").execute()
+            )
+            existing_records = set()
+            if existing_response.data:
+                for row in existing_response.data:
+                    existing_records.add(
+                        SupabaseClient._build_unique_key(
+                            row.get("title"), row.get("source")
+                        )
+                    )
+            return existing_records
+        except Exception as e:
+            logger.warning(
+                f"Failed to fetch existing keys from '{target_table}': {e}"
+            )
+            return set()
+
+    @staticmethod
     def _upsert_articles(cleaned: list, table_name: str, client):
         if not cleaned:
             return {"inserted_count": 0}
 
         try:
             # 1. Ask Database for existing Titles and Sources
-            existing_response = (
-                client.table(table_name).select("title, source").execute()
+            existing_records = SupabaseClient.get_existing_keys(
+                system_name="", table_name=table_name, client=client
             )
-
-            # Create a unique list of existing "Title_Source" combinations
-            existing_records = set()
-            if existing_response.data:
-                for row in existing_response.data:
-                    # Combine Title and Source into one plain text string
-                    unique_key = f"{row['title'].strip()}_{row['source'].strip()}"
-                    existing_records.add(unique_key)
 
             # 2. Filter the list: ONLY keep articles whose Title_Source is NOT in the database
             new_articles = []
             for article in cleaned:
-                unique_key = f"{article['title'].strip()}_{article['source'].strip()}"
+                unique_key = SupabaseClient._build_unique_key(
+                    article.get("title"), article.get("source")
+                )
                 if unique_key not in existing_records:
                     new_articles.append(article)
 

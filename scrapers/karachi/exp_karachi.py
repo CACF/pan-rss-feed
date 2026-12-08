@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import logging
 import re
+import time
 import uuid
 from bs4 import BeautifulSoup
 import cloudscraper
@@ -37,10 +38,12 @@ class ExpressUrduKarachiRSSPipeline:
                 chunks.append(text[start:start + MAX_CHARS])
                 start += MAX_CHARS
 
-            translated_chunks = [
-                ExpressUrduKarachiRSSPipeline.TRANSLATOR.translate(chunk)
-                for chunk in chunks
-            ]
+            translated_chunks = []
+            for chunk in chunks:
+                time.sleep(0.5)
+                translated_chunks.append(
+                    ExpressUrduKarachiRSSPipeline.TRANSLATOR.translate(chunk)
+                )
 
             return " ".join(translated_chunks)
 
@@ -135,16 +138,19 @@ class ExpressUrduKarachiRSSPipeline:
                     if len(clean_content) < 200:
                         continue
 
-                    # Translate Urdu text to English
-                    title_en = ExpressUrduKarachiRSSPipeline.translate_urdu_to_english(urdu_title)
-                    description_en = ExpressUrduKarachiRSSPipeline.translate_urdu_to_english(urdu_description)
-                    content_en = ExpressUrduKarachiRSSPipeline.translate_urdu_to_english(clean_content)
-
                     pub_date = (
                         ExpressUrduKarachiRSSPipeline.parse_date(pub_date_elem.get_text())
                         if pub_date_elem
                         else datetime.now(timezone.utc)
                     )
+
+                    if pub_date < datetime.now(timezone.utc) - timedelta(days=7):
+                        continue
+
+                    # Translate Urdu text to English
+                    title_en = ExpressUrduKarachiRSSPipeline.translate_urdu_to_english(urdu_title)
+                    description_en = ExpressUrduKarachiRSSPipeline.translate_urdu_to_english(urdu_description)
+                    content_en = ExpressUrduKarachiRSSPipeline.translate_urdu_to_english(clean_content)
 
                     link = link_elem.get_text(strip=True)
 

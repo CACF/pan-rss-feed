@@ -41,7 +41,12 @@ class DunyaNewsKarachiPipeline:
         if not date_str:
             return datetime.now(timezone.utc)
 
-        clean_str = date_str.replace("PKT", "").strip()
+        clean_str = (
+            date_str.replace("PKT", "")
+            .replace("UTC", "")
+            .replace("GMT", "")
+            .strip()
+        )
 
         formats = [
             "%d %b %y, %H:%M:%S",   # 23 Sep 26, 17:05:44

@@ -46,17 +46,23 @@ class IslamabadRSSPipeline:
         is_google_news=False,
         apply_islamabad_filter=True,
         is_embassy_feed=False,
+        existing_keys=None,
         **kwargs,
     ):
         try:
             title_elem = item.find("title")
             link_elem = item.find("link")
-            pubdate_elem = item.find("articlePubDate")
+            pubdate_elem = item.find("articlePubDate") or item.find("pubDate")
 
             if not title_elem or not link_elem:
                 return None
 
             title = title_elem.get_text(strip=True)
+            source = resolve_source(item, IslamabadRSSPipeline.SOURCE)
+
+            if existing_keys and f"{title}_{source}" in existing_keys:
+                logger.debug(f"Skipping already-existing article: '{title}'")
+                return None
 
             if apply_islamabad_filter:
                 if not IslamabadRSSPipeline.is_islamabad_related(title):
@@ -71,9 +77,9 @@ class IslamabadRSSPipeline:
                 link = resolve_google_news_link(raw_link)
                 if not link:
                     logger.debug(
-                        f"Could not resolve Google News link, using raw link: '{title}'"
+                        f"Could not resolve Google News link, skipping: '{title}'"
                     )
-                    link = raw_link
+                    return None
             else:
                 link = raw_link
 
@@ -86,7 +92,6 @@ class IslamabadRSSPipeline:
                 parse_date(pubdate_elem.get_text()) if pubdate_elem else None
             ) or datetime.now(timezone.utc)
 
-            source = resolve_source(item, IslamabadRSSPipeline.SOURCE)
             logger.info(f"Processing: '{title}' | source={source} | link={link}")
 
             full = full_description(link)
@@ -106,7 +111,7 @@ class IslamabadRSSPipeline:
                 content = full["content"]
 
             image_url = full["image"]
-            pub_date = rss_pub_date or full["published"]
+            pub_date = full["published"] or rss_pub_date
 
             seen = set()
             categories = []
@@ -161,6 +166,16 @@ class IslamabadRSSPipeline:
     def run_pipeline(input_data=None, table_name=None):
         target_table = table_name or WAFAQ_TABLE
         try:
+            SupabaseClient.delete_old_articles(
+                table_name=target_table, category="wafaq"
+            )
+            logger.info(
+                f"Deleted articles older than 7 days from Supabase table '{target_table}'"
+            )
+
+            existing_keys = SupabaseClient.get_existing_keys(
+                "wafaq", table_name=target_table
+            )
             all_articles = []
 
             logger.info("── Islamabad, Pakistan — Google News ──")
@@ -172,9 +187,10 @@ class IslamabadRSSPipeline:
                         max_workers=IslamabadRSSPipeline.MAX_WORKERS,
                         is_google_news=True,
                         apply_islamabad_filter=True,
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(7)
 
             logger.info("── Islamabad, Pakistan — General National Feeds ──")
             for feed_url in GENERAL_NATIONAL_FEEDS:
@@ -185,9 +201,10 @@ class IslamabadRSSPipeline:
                         max_workers=IslamabadRSSPipeline.MAX_WORKERS,
                         is_google_news=False,
                         apply_islamabad_filter=True,
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(2)
 
             logger.info("── Islamabad, Pakistan — Embassy  Feeds ──")
             for feed_url in EMBASSY_NEWS_FEEDS:
@@ -199,9 +216,10 @@ class IslamabadRSSPipeline:
                         is_google_news=True,
                         apply_islamabad_filter=False,
                         is_embassy_feed=True,
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(7)
 
             if not all_articles:
                 return {"inserted_count": 0, "total_articles": 0}
@@ -209,13 +227,6 @@ class IslamabadRSSPipeline:
             all_articles = list({a["id"]: a for a in all_articles}.values())
 
             logger.info(f"After dedupe: {len(all_articles)} total articles")
-
-            SupabaseClient.delete_old_articles(
-                table_name=target_table, category="wafaq"
-            )
-            logger.info(
-                f"Deleted articles older than 7 days from Supabase table '{target_table}'"
-            )
 
             return SupabaseClient.insert_system_articles(
                 "wafaq", all_articles, table_name=target_table

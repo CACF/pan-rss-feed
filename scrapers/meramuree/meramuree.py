@@ -44,17 +44,24 @@ class PotoharRSSPipeline:
         is_google_news=False,
         apply_potohar_filter=True,
         genre="General News",
+        existing_keys=None,
         **kwargs,
     ):
         try:
             title_elem = item.find("title")
             link_elem = item.find("link")
-            pubdate_elem = item.find("articlePubDate")
+            pubdate_elem = item.find("articlePubDate") or item.find("pubDate")
 
             if not title_elem or not link_elem:
                 return None
 
             title = title_elem.get_text(strip=True)
+            source = resolve_source(item, PotoharRSSPipeline.SOURCE)
+
+            if existing_keys and f"{title}_{source}" in existing_keys:
+                logger.debug(f"Skipping already-existing article: '{title}'")
+                return None
+
             if not PotoharRSSPipeline.is_potohar_related(title):
                 logger.debug(f"Not Potohar Keywords Related, using raw link: '{title}'")
                 return None
@@ -65,9 +72,9 @@ class PotoharRSSPipeline:
                 link = resolve_google_news_link(raw_link)
                 if not link:
                     logger.debug(
-                        f"Could not resolve Google News link, using raw link: '{title}'"
+                        f"Could not resolve Google News link, skipping: '{title}'"
                     )
-                    link = raw_link
+                    return None
             else:
                 link = raw_link
 
@@ -80,7 +87,6 @@ class PotoharRSSPipeline:
                 parse_date(pubdate_elem.get_text()) if pubdate_elem else None
             ) or datetime.now(timezone.utc)
 
-            source = resolve_source(item, PotoharRSSPipeline.SOURCE)
             logger.info(f"Processing: '{title}' | source={source} | link={link}")
 
             full = full_description(link)
@@ -100,7 +106,7 @@ class PotoharRSSPipeline:
                 content = full["content"]
 
             image_url = full["image"]
-            pub_date = rss_pub_date or full["published"]
+            pub_date = full["published"] or rss_pub_date
 
             seen = set()
             categories = []
@@ -155,6 +161,12 @@ class PotoharRSSPipeline:
     def run_pipeline(input_data=None, table_name=None):
         target_table = table_name or MERAMURREE_TABLE
         try:
+            SupabaseClient.delete_old_articles(
+                table_name=target_table, category="meramurree"
+            )
+            existing_keys = SupabaseClient.get_existing_keys(
+                "meramurree", table_name=target_table
+            )
             all_articles = []
 
             logger.info("── Murree, Punjab, Pakistan — Google News ──")
@@ -167,9 +179,10 @@ class PotoharRSSPipeline:
                         is_google_news=True,
                         apply_potohar_filter=True,
                         genre="General News",
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(7)
 
             logger.info("──Tier-2 Local Feeds ──")
             for feed_url in LOCAL_RSS_FEEDS:
@@ -181,9 +194,10 @@ class PotoharRSSPipeline:
                         is_google_news=False,
                         apply_potohar_filter=True,
                         genre="General News",
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(2)
 
             if not all_articles:
                 return {"inserted_count": 0, "total_articles": 0}
@@ -191,9 +205,6 @@ class PotoharRSSPipeline:
             all_articles = list({a["id"]: a for a in all_articles}.values())
 
             logger.info(f"After dedupe: {len(all_articles)} total articles")
-            SupabaseClient.delete_old_articles(
-                table_name=target_table, category="meramurree"
-            )
 
             return SupabaseClient.insert_system_articles(
                 "meramurree", all_articles, table_name=target_table

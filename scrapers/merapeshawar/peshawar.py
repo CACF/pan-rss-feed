@@ -43,17 +43,23 @@ class PeshawarRSSPipeline:
         feed_build_date,
         is_google_news=False,
         apply_peshawar_filter=True,
+        existing_keys=None,
         **kwargs,
     ):
         try:
             title_elem = item.find("title")
             link_elem = item.find("link")
-            pubdate_elem = item.find("articlePubDate")
+            pubdate_elem = item.find("articlePubDate") or item.find("pubDate")
 
             if not title_elem or not link_elem:
                 return None
 
             title = title_elem.get_text(strip=True)
+            source = resolve_source(item, PeshawarRSSPipeline.SOURCE)
+
+            if existing_keys and f"{title}_{source}" in existing_keys:
+                logger.debug(f"Skipping already-existing article: '{title}'")
+                return None
 
             if apply_peshawar_filter:
                 if not PeshawarRSSPipeline.is_peshawar_related(title):
@@ -66,9 +72,9 @@ class PeshawarRSSPipeline:
                 link = resolve_google_news_link(raw_link)
                 if not link:
                     logger.debug(
-                        f"Could not resolve Google News link, using raw link: '{title}'"
+                        f"Could not resolve Google News link, skipping: '{title}'"
                     )
-                    link = raw_link
+                    return None
             else:
                 link = raw_link
 
@@ -81,7 +87,6 @@ class PeshawarRSSPipeline:
                 parse_date(pubdate_elem.get_text()) if pubdate_elem else None
             ) or datetime.now(timezone.utc)
 
-            source = resolve_source(item, PeshawarRSSPipeline.SOURCE)
             logger.info(f"Processing: '{title}' | source={source} | link={link}")
 
             full = full_description(link)
@@ -101,7 +106,7 @@ class PeshawarRSSPipeline:
                 content = full["content"]
 
             image_url = full["image"]
-            pub_date = rss_pub_date or full["published"]
+            pub_date = full["published"] or rss_pub_date
 
             seen = set()
             categories = []
@@ -156,6 +161,14 @@ class PeshawarRSSPipeline:
     def run_pipeline(input_data=None, table_name=None):
         target_table = table_name or MERAPESHAWAR_TABLE
         try:
+            SupabaseClient.delete_old_articles(table_name=target_table, category="merapeshawar")
+            logger.info(
+                f"Deleted articles older than 7 days from Supabase table '{target_table}'"
+            )
+
+            existing_keys = SupabaseClient.get_existing_keys(
+                "merapeshawar", table_name=target_table
+            )
             all_articles = []
 
             logger.info("── Peshawar, Pakistan — Google News ──")
@@ -167,9 +180,10 @@ class PeshawarRSSPipeline:
                         max_workers=PeshawarRSSPipeline.MAX_WORKERS,
                         is_google_news=True,
                         apply_peshawar_filter=True,
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(7)
 
             logger.info("── Peshawar, Pakistan — General National Feeds ──")
             for feed_url in GENERAL_NATIONAL_FEEDS:
@@ -180,9 +194,10 @@ class PeshawarRSSPipeline:
                         max_workers=PeshawarRSSPipeline.MAX_WORKERS,
                         is_google_news=False,
                         apply_peshawar_filter=False,
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(2)
 
             if not all_articles:
                 return {"inserted_count": 0, "total_articles": 0}
@@ -190,11 +205,6 @@ class PeshawarRSSPipeline:
             all_articles = list({a["id"]: a for a in all_articles}.values())
 
             logger.info(f"After dedupe: {len(all_articles)} total articles")
-
-            SupabaseClient.delete_old_articles(table_name=target_table, category="merapeshawar")
-            logger.info(
-                f"Deleted articles older than 7 days from Supabase table '{target_table}'"
-            )
 
             return SupabaseClient.insert_system_articles(
                 "merapeshawar", all_articles, table_name=target_table

@@ -70,7 +70,7 @@ class PGATourRSSPipeline:
             with cloudscraper.create_scraper() as scraper:
                 res = scraper.get(
                     link,
-                    timeout=15,
+                    timeout=25,
                     headers=get_random_headers(PGATourRSSPipeline.headers),
                 )
 

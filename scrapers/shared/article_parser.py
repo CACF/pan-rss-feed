@@ -291,7 +291,7 @@ def resolve_google_news_link(google_url):
     if "news.google.com" not in google_url:
         return google_url
     try:
-        time.sleep(10)
+        time.sleep(7)
         result = new_decoderv1(google_url, interval=0)
         if result and (result.get("status") or result.get("success")):
             return result.get("decoded_url")

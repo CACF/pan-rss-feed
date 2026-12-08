@@ -46,6 +46,7 @@ class KpRSSPipeline:
         feed_build_date,
         is_google_news=False,
         apply_kp_filter=True,
+        existing_keys=None,
         **kwargs,
     ):
         try:
@@ -57,6 +58,11 @@ class KpRSSPipeline:
                 return None
 
             title = title_elem.get_text(strip=True)
+            source = resolve_source(item, KpRSSPipeline.SOURCE)
+
+            if existing_keys and f"{title}_{source}" in existing_keys:
+                logger.debug(f"Skipping already-existing article: '{title}'")
+                return None
 
             if apply_kp_filter:
                 if not KpRSSPipeline.is_kp_related(title):
@@ -69,9 +75,9 @@ class KpRSSPipeline:
                 link = resolve_google_news_link(raw_link)
                 if not link:
                     logger.debug(
-                        f"Could not resolve Google News link, using raw link: '{title}'"
+                        f"Could not resolve Google News link, skipping: '{title}'"
                     )
-                    link = raw_link
+                    return None
             else:
                 link = raw_link
 
@@ -84,7 +90,6 @@ class KpRSSPipeline:
                 parse_date(pubdate_elem.get_text()) if pubdate_elem else None
             ) or datetime.now(timezone.utc)
 
-            source = resolve_source(item, KpRSSPipeline.SOURCE)
             logger.info(f"Processing: '{title}' | source={source} | link={link}")
 
             full = full_description(link)
@@ -104,7 +109,7 @@ class KpRSSPipeline:
                 content = full["content"]
 
             image_url = full["image"]
-            pub_date = rss_pub_date or full["published"]
+            pub_date = full["published"] or rss_pub_date
 
             seen = set()
             categories = []
@@ -159,6 +164,14 @@ class KpRSSPipeline:
     def run_pipeline(input_data=None, table_name=None):
         target_table = table_name or MERAKP_TABLE
         try:
+            SupabaseClient.delete_old_articles(table_name=target_table, category="merakp")
+            logger.info(
+                f"Deleted articles older than 7 days from Supabase table '{target_table}'"
+            )
+
+            existing_keys = SupabaseClient.get_existing_keys(
+                "merakp", table_name=target_table
+            )
             all_articles = []
 
             logger.info("── Khyber Pakhtunkhwa (KP) — Google News ──")
@@ -170,9 +183,10 @@ class KpRSSPipeline:
                         max_workers=KpRSSPipeline.MAX_WORKERS,
                         is_google_news=True,
                         apply_kp_filter=True,
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(7)
 
             logger.info("── Khyber Pakhtunkhwa (KP) — Regional & District RSS Feeds ──")
             for feed_url in REGIONAL_RSS_FEEDS:
@@ -183,9 +197,10 @@ class KpRSSPipeline:
                         max_workers=KpRSSPipeline.MAX_WORKERS,
                         is_google_news=False,
                         apply_kp_filter=True,
+                        existing_keys=existing_keys,
                     )
                 )
-                time.sleep(10)
+                time.sleep(2)
 
             if not all_articles:
                 return {"inserted_count": 0, "total_articles": 0}
@@ -193,11 +208,6 @@ class KpRSSPipeline:
             all_articles = list({a["id"]: a for a in all_articles}.values())
 
             logger.info(f"After dedupe: {len(all_articles)} total articles")
-
-            SupabaseClient.delete_old_articles(table_name=target_table, category="merakp")
-            logger.info(
-                f"Deleted articles older than 7 days from Supabase table '{target_table}'"
-            )
 
             return SupabaseClient.insert_system_articles(
                 "merakp", all_articles, table_name=target_table
