@@ -30,7 +30,7 @@ class HoustonPulseRSSPipeline:
     """
 
     SOURCE = "Google News"
-    MAX_WORKERS = 3
+    MAX_WORKERS = 2
 
     @staticmethod
     def is_pakistan_related(text):
@@ -182,7 +182,7 @@ class HoustonPulseRSSPipeline:
                         existing_keys=existing_keys,
                     )
                 )
-                time.sleep(7)
+                time.sleep(10)
 
             logger.info("── Tier 2: Houston local feeds (Pakistan keyword filter) ──")
             for feed_url in HOUSTON_LOCAL_FEEDS:

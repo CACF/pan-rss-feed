@@ -31,7 +31,7 @@ class KpRSSPipeline:
     """
 
     SOURCE = "Google News"
-    MAX_WORKERS = 3
+    MAX_WORKERS = 2
 
     @staticmethod
     def is_kp_related(text):
@@ -186,7 +186,7 @@ class KpRSSPipeline:
                         existing_keys=existing_keys,
                     )
                 )
-                time.sleep(7)
+                time.sleep(10)
 
             logger.info("── Khyber Pakhtunkhwa (KP) — Regional & District RSS Feeds ──")
             for feed_url in REGIONAL_RSS_FEEDS:

@@ -30,7 +30,7 @@ class PotoharRSSPipeline:
     """
 
     SOURCE = "Google News"
-    MAX_WORKERS = 3
+    MAX_WORKERS = 2
 
     @staticmethod
     def is_potohar_related(text):
@@ -182,7 +182,7 @@ class PotoharRSSPipeline:
                         existing_keys=existing_keys,
                     )
                 )
-                time.sleep(7)
+                time.sleep(10)
 
             logger.info("──Tier-2 Local Feeds ──")
             for feed_url in LOCAL_RSS_FEEDS:

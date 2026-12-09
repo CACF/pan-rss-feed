@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 class IslamabadRSSPipeline:
     SOURCE = "Google News"
-    MAX_WORKERS = 3
+    MAX_WORKERS = 2
 
     @staticmethod
     def is_islamabad_related(text):
@@ -190,7 +190,7 @@ class IslamabadRSSPipeline:
                         existing_keys=existing_keys,
                     )
                 )
-                time.sleep(7)
+                time.sleep(10)
 
             logger.info("── Islamabad, Pakistan — General National Feeds ──")
             for feed_url in GENERAL_NATIONAL_FEEDS:
@@ -219,7 +219,7 @@ class IslamabadRSSPipeline:
                         existing_keys=existing_keys,
                     )
                 )
-                time.sleep(7)
+                time.sleep(10)
 
             if not all_articles:
                 return {"inserted_count": 0, "total_articles": 0}
