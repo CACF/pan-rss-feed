@@ -31,7 +31,7 @@ class KpRSSPipeline:
     """
 
     SOURCE = "Google News"
-    MAX_WORKERS = 2
+    MAX_WORKERS = 3
 
     @staticmethod
     def is_kp_related(text):
